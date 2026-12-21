@@ -330,6 +330,11 @@ async def index() -> FileResponse:
     return FileResponse(str(STATIC_DIR / "index.html"))
 
 
+@app.get("/favicon.ico")
+async def favicon() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "favicon.ico"), media_type="image/x-icon")
+
+
 @app.get("/api/health")
 async def api_health() -> Dict[str, Any]:
     st = controller.get_status()
