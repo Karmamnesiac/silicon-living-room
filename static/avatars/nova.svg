@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg-nova" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d3557"/>
+      <stop offset="55%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="url(#bg-nova)" stroke="#bae6fd" stroke-width="4"/>
+  <circle cx="34" cy="34" r="4" fill="#fef08a" opacity="0.9"/>
+  <circle cx="96" cy="30" r="3" fill="#e0f2fe" opacity="0.85"/>
+  <path d="M64 26 L71 53 L98 60 L71 67 L64 94 L57 67 L30 60 L57 53 Z" fill="#ffffff" opacity="0.95"/>
+  <circle cx="64" cy="60" r="10" fill="#7dd3fc"/>
+  <circle cx="92" cy="88" r="5" fill="#fbcfe8" opacity="0.9"/>
+</svg>

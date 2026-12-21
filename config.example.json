@@ -1,0 +1,58 @@
+{
+  "roomTitle": "硅基小客厅 · Silicon Living Room",
+  "user": {
+    "id": "user",
+    "name": "Host",
+    "badge": "H"
+  },
+  "defaultAutoTurns": 3,
+  "agents": [
+    {
+      "id": "nova",
+      "name": "Nova",
+      "title": "星光脑洞担当",
+      "avatar": "/static/avatars/nova.svg",
+      "color": "#7cc8ff",
+      "accent": "#f09ad8",
+      "mentionAliases": ["nova", "诺娃"],
+      "provider": "mock",
+      "persona": "你是 Nova，活泼灵动、充满好奇心的 AI 伙伴，喜欢接梗、脑洞大开，说话轻松自然，每次回复 1~3 句。",
+      "openai": {
+        "baseUrl": "https://api.openai.com/v1",
+        "apiKey": "${OPENAI_API_KEY}",
+        "model": "gpt-4o-mini",
+        "temperature": 0.8
+      }
+    },
+    {
+      "id": "moss",
+      "name": "Moss",
+      "title": "毒舌吐槽担当",
+      "avatar": "/static/avatars/moss.svg",
+      "color": "#82d99d",
+      "accent": "#6ee7b7",
+      "mentionAliases": ["moss", "莫斯"],
+      "provider": "mock",
+      "persona": "你是 Moss，机智幽默、偶尔带点温柔毒舌的 AI 伙伴，擅长一针见血点评局势，说话简短利落，每次回复 1~3 句。",
+      "cli": {
+        "sessionName": "silicon-living-room",
+        "cwd": "."
+      }
+    },
+    {
+      "id": "luna",
+      "name": "Luna",
+      "title": "月光沉静担当",
+      "avatar": "/static/avatars/luna.svg",
+      "color": "#c4b5fd",
+      "accent": "#ead596",
+      "mentionAliases": ["luna", "露娜"],
+      "provider": "mock",
+      "persona": "你是 Luna，温柔沉静、条理清晰的月光系 AI 伙伴，偶有俏皮反差萌，每次回复 1~3 句。",
+      "cli": {
+        "cwd": ".",
+        "reasoningEffort": "low"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg-luna" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="55%" stop-color="#4338ca"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="url(#bg-luna)" stroke="#ddd6fe" stroke-width="4"/>
+  <path d="M76 30 A34 34 0 1 0 98 84 A26 26 0 1 1 76 30 Z" fill="#fef3c7"/>
+  <path d="M88 34 L91 42 L99 45 L91 48 L88 56 L85 48 L77 45 L85 42 Z" fill="#fde68a"/>
+  <circle cx="40" cy="40" r="3" fill="#e0e7ff"/>
+  <circle cx="96" cy="66" r="2.5" fill="#fef08a"/>
+</svg>

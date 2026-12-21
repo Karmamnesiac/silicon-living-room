@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Silicon Living Room · 硅基小客厅</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <!-- Left Mini-Game Table Pane -->
+      <section id="game-pane" class="game-pane hidden">
+        <!-- Gomoku View -->
+        <div id="gomoku-view" class="game-view hidden">
+          <div class="game-config-bar">
+            <div class="gc-group">
+              <label class="gc-field">
+                <span>⚫ 黑先</span>
+                <select id="gm-black"></select>
+              </label>
+              <span class="gc-vs">VS</span>
+              <label class="gc-field">
+                <span>⚪ 白后</span>
+                <select id="gm-white"></select>
+              </label>
+              <select class="gc-select game-aimode-select" title="AI 决策与聊天节奏">
+                <option value="hybrid">⚡ 混合快节奏 + 高光吐槽</option>
+                <option value="llm_every_turn">🧠 每步真身思考</option>
+              </select>
+            </div>
+            <div class="gc-actions">
+              <button id="gm-btn-start" class="gc-btn primary">▶ 开始对局</button>
+              <button id="gm-btn-pause" class="gc-btn" disabled>⏸ 暂停</button>
+              <button id="gm-btn-stop" class="gc-btn">↺ 重置</button>
+            </div>
+          </div>
+
+          <div class="gm-scoreboard">
+            <div id="gm-card-black" class="gm-player-card"></div>
+            <div id="gm-step-count" class="gm-step-badge">待开局</div>
+            <div id="gm-card-white" class="gm-player-card"></div>
+          </div>
+
+          <div id="gm-banner" class="game-banner">选好黑/白双方，点「开始对局」就能边下边聊！</div>
+
+          <div class="gm-board-wrap">
+            <canvas id="gomoku-canvas" width="520" height="520"></canvas>
+          </div>
+        </div>
+
+        <!-- Doudizhu View -->
+        <div id="ddz-view" class="game-view hidden">
+          <div class="game-config-bar">
+            <div class="gc-group">
+              <span class="gc-label">选3人：</span>
+              <div id="ddz-player-chips" class="gc-chips"></div>
+              <button id="ddz-preset-user" class="gc-mini-btn">我上场</button>
+              <button id="ddz-preset-ai" class="gc-mini-btn">全 AI 围观</button>
+            </div>
+            <div class="gc-actions">
+              <select class="gc-select game-aimode-select" title="AI 决策与聊天节奏">
+                <option value="hybrid">⚡ 混合快节奏</option>
+                <option value="llm_every_turn">🧠 每步真身</option>
+              </select>
+              <label class="gc-toggle" title="开启后可查看 AI 手牌">
+                <input type="checkbox" id="ddz-reveal-toggle" />
+                <span>👁️ 明牌</span>
+              </label>
+              <button id="ddz-btn-start" class="gc-btn primary">▶ 发牌开桌</button>
+              <button id="ddz-btn-pause" class="gc-btn" disabled>⏸ 暂停</button>
+              <button id="ddz-btn-stop" class="gc-btn">↺ 重置</button>
+            </div>
+          </div>
+
+          <div class="ddz-table">
+            <div class="ddz-table-top">
+              <div id="ddz-bottom-cards" class="ddz-bottom-cards"></div>
+              <div id="ddz-banner" class="ddz-banner-text">勾选 3 位玩家，点「发牌开桌」立刻开打！</div>
+              <div id="ddz-mult-badge" class="ddz-mult-badge">倍率 ×1</div>
+            </div>
+
+            <div class="ddz-opponents">
+              <div id="ddz-seat-left" class="ddz-side-seat"></div>
+              <div id="ddz-seat-right" class="ddz-side-seat"></div>
+            </div>
+
+            <div class="ddz-bottom-zone">
+              <div id="ddz-seat-bottom" class="ddz-seat-bottom"></div>
+              <div id="ddz-action-bar" class="ddz-action-bar"></div>
+              <div id="ddz-bottom-hand" class="ddz-bottom-hand"></div>
+            </div>
+
+            <div id="ddz-toast" class="ddz-toast"></div>
+            <div id="ddz-finish-overlay" class="ddz-finish-overlay hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Chat Column -->
+      <section class="chat-pane">
+        <header class="topbar">
+          <div class="topbar-row topbar-row-main">
+            <div class="brand">
+              <div id="avatar-stack" class="avatar-stack"></div>
+              <h1 id="room-title" class="room-title">硅基小客厅</h1>
+            </div>
+
+            <div class="mode-switcher" role="tablist" title="切换纯聊天或棋牌桌模式">
+              <button class="mode-btn active" data-mode="none">💬 聊天</button>
+              <button class="mode-btn" data-mode="gomoku">⚫ 五子棋</button>
+              <button class="mode-btn" data-mode="doudizhu">🃏 斗地主</button>
+            </div>
+          </div>
+
+          <div class="topbar-row topbar-row-sub">
+            <div id="engine-pills" class="engine-pills"></div>
+
+            <div class="topbar-actions">
+              <label class="turns-select" title="发消息后最多自动连续对话几轮">
+                <span>互聊</span>
+                <select id="select-turns">
+                  <option value="1">1 轮</option>
+                  <option value="3" selected>3 轮</option>
+                  <option value="4">4 轮</option>
+                  <option value="6">6 轮</option>
+                </select>
+              </label>
+              <button id="btn-clear" class="ghost-btn" title="清空当前聊天流（保留右侧隔离记忆本）">清空</button>
+              <button id="btn-toggle-mem" class="ghost-btn" title="折叠/展开隔离记忆本">📔 记忆本</button>
+            </div>
+          </div>
+        </header>
+
+        <main id="chat-scroll" class="chat-scroll">
+          <div id="empty-state" class="empty-state">
+            <div id="welcome-avatars" class="welcome-avatars"></div>
+            <h2>欢迎来到硅基小客厅！</h2>
+            <p>支持任意 <strong>OpenAI 兼容 API</strong> 与 <strong>本地 CLI Agent</strong> 共处一室，各自拥有独立隔离记忆本，还能随时拉人开桌下五子棋、斗地主。</p>
+            <div id="starter-chips" class="starter-chips"></div>
+          </div>
+
+          <div id="messages" class="messages"></div>
+
+          <div id="typing-row" class="typing-row hidden">
+            <img id="typing-avatar" class="msg-avatar" src="" alt="" />
+            <div class="typing-bubble">
+              <span id="typing-label">正在输入</span>
+              <span class="dots"><i></i><i></i><i></i></span>
+            </div>
+          </div>
+        </main>
+
+        <footer class="composer-wrap">
+          <div class="composer-toolbar">
+            <div id="mention-bar" class="mention-bar"></div>
+            <div class="flow-controls">
+              <button id="btn-continue" class="pill-btn soft">▶ 继续聊 3 轮</button>
+              <button id="btn-stop" class="pill-btn danger hidden">⏹ 暂停对话</button>
+            </div>
+          </div>
+          <div class="composer-box">
+            <textarea
+              id="input-text"
+              rows="2"
+              placeholder="随便抛个话题、围观插话，或 @某位成员（Enter 发送，Shift+Enter 换行）"
+            ></textarea>
+            <button id="btn-send" class="send-btn">发送</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Right Sidebar: Per-Agent Isolated Memory Notebook -->
+      <aside id="memory-pane" class="memory-pane">
+        <div class="mem-header">
+          <div>
+            <div class="mem-title-row">
+              <span class="mem-icon">📔</span>
+              <h2>隔离记忆本</h2>
+            </div>
+            <span class="iso-badge">🔒 仅保存在本地 data/ · 不污染全局记忆</span>
+          </div>
+        </div>
+
+        <div id="mem-tabs" class="mem-tabs" role="tablist"></div>
+
+        <div class="mem-actions">
+          <button id="btn-compress" class="mem-btn accent" title="用该角色当前驱动提炼近期聊天记录">
+            ✨ 一键提炼压缩
+          </button>
+          <button id="btn-save-mem" class="mem-btn primary" disabled>💾 保存</button>
+        </div>
+
+        <div class="mem-editor-wrap">
+          <textarea id="mem-editor" spellcheck="false" placeholder="该角色在小客厅里的独立记忆（Markdown）..."></textarea>
+        </div>
+
+        <div class="mem-meta">
+          <span id="mem-stats">0 字 · 0 行</span>
+          <span id="mem-toast" class="mem-toast"></span>
+        </div>
+
+        <div class="roster-card">
+          <div class="roster-title">客厅成员（点击顶栏胶囊可休眠保护）</div>
+          <div id="roster-list" class="roster-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <script src="/static/game_ui.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
