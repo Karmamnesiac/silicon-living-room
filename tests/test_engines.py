@@ -36,7 +36,23 @@ def test_gomoku() -> None:
     g2.apply_move("user", 14, 14)
     block = g2.rank_candidate_moves("nova", top_k=1)[0]
     assert (block["r"], block["c"]) in ((7, 2), (7, 7)), f"Expected critical block, got {block}"
-    print(f"  [OK] Gomoku simulation ({steps} moves) & critical block")
+
+    # Verify non-repetitive opening / midgame variety across 5 fresh games
+    traces = set()
+    for _ in range(5):
+        gv = GomokuGame(cfg.valid_players, cfg.player_names)
+        gv.start("nova", "luna")
+        seq = []
+        for _ in range(10):
+            p = gv.current_player
+            assert p is not None
+            mv = gv.pick_hybrid_move(p)
+            assert mv is not None
+            gv.apply_move(p, mv["r"], mv["c"])
+            seq.append(mv["coord"])
+        traces.add(tuple(seq))
+    assert len(traces) >= 4, f"Expected varied Gomoku games, got {len(traces)} unique out of 5"
+    print(f"  [OK] Gomoku simulation ({steps} moves), critical block & variety ({len(traces)}/5 unique)")
 
 
 def test_doudizhu() -> None:

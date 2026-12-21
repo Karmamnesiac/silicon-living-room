@@ -224,7 +224,7 @@ class GomokuGame:
             "state": self.to_dict(),
         }
 
-    def rank_candidate_moves(self, player: str, top_k: int = 5) -> List[Dict[str, Any]]:
+    def rank_candidate_moves(self, player: str, top_k: int = 5, randomize: bool = True) -> List[Dict[str, Any]]:
         if self.status != "playing":
             return []
         color = self.color_of(player)
@@ -233,7 +233,48 @@ class GomokuGame:
         opp_color = 2 if color == 1 else 1
 
         if not self.moves:
-            return [{"r": 7, "c": 7, "coord": coord_label(7, 7), "score": 1000, "reason": "天元开局"}]
+            openings = [
+                (7, 7, "天元居中占势"),
+                (7, 8, "偏右先手布阵"),
+                (6, 7, "偏上先手布阵"),
+                (6, 8, "星位斜开外势"),
+                (8, 6, "左下灵动起手"),
+            ]
+            if randomize:
+                first = openings[0]
+                rest = openings[1:]
+                random.shuffle(rest)
+                openings = ([first] + rest) if random.random() < 0.55 else (rest + [first])
+            return [
+                {"r": r, "c": c, "coord": coord_label(r, c), "score": 1000 - i, "reason": desc, "urgent": False}
+                for i, (r, c, desc) in enumerate(openings[: max(1, top_k)])
+            ]
+
+        if len(self.moves) == 1:
+            r0, c0 = self.moves[0]["r"], self.moves[0]["c"]
+            patterns = [
+                (-1, -1, "斜指贴身（灵动对攻）"),
+                (-1, 1, "斜指展开（外势对攻）"),
+                (1, -1, "左下斜指（灵活变阵）"),
+                (1, 1, "右下斜指（斜向抢势）"),
+                (-1, 0, "直指紧逼（正面硬碰）"),
+                (1, 0, "下方直指（稳守反击）"),
+                (0, -1, "左侧直指（紧凑贴身）"),
+                (0, 1, "右侧直指（积极扩张）"),
+                (-1, 2, "桂马挂角（轻灵外势）"),
+                (2, -1, "大斜挂角（出奇制胜）"),
+            ]
+            valid_ops = [
+                (r0 + dr, c0 + dc, desc)
+                for dr, dc, desc in patterns
+                if _in_bounds(r0 + dr, c0 + dc) and self.board[r0 + dr][c0 + dc] == 0
+            ]
+            if randomize:
+                random.shuffle(valid_ops)
+            return [
+                {"r": r, "c": c, "coord": coord_label(r, c), "score": 900 - i, "reason": desc, "urgent": False}
+                for i, (r, c, desc) in enumerate(valid_ops[: max(1, top_k)])
+            ]
 
         candidates_set = set()
         for r in range(BOARD_SIZE):
@@ -249,32 +290,75 @@ class GomokuGame:
         for r, c in candidates_set:
             atk, atk_tags = _score_point_for(self.board, r, c, color)
             dfn, def_tags = _score_point_for(self.board, r, c, opp_color)
+            urgent = False
             if atk >= 100000:
                 total = 1_000_000
                 reason = "绝杀五连"
+                urgent = True
             elif dfn >= 100000:
                 total = 900_000
                 reason = "紧急堵死对手五连"
+                urgent = True
             elif atk >= 16000:
                 total = 500_000 + atk
                 reason = "进攻成活四"
+                urgent = True
             elif dfn >= 16000:
                 total = 420_000 + dfn
                 reason = "封堵对手活四"
+                urgent = True
             else:
                 center_bias = max(0, 14 - (abs(r - 7) + abs(c - 7))) * 2
-                jitter = random.uniform(0, 6.0)
-                total = int(atk * 1.08 + dfn * 0.96 + center_bias + jitter)
-                if atk_tags and atk >= dfn:
-                    reason = f"进攻（{'/'.join(atk_tags[:2])}）"
+                base = atk * 1.05 + dfn * 1.00 + center_bias
+                noise = random.uniform(0.88, 1.14) if randomize else 1.0
+                total = int(base * noise + (random.uniform(0, 18.0) if randomize else 0.0))
+                if atk_tags and def_tags:
+                    reason = f"攻守兼备（己{'/'.join(atk_tags[:1])} · 防{'/'.join(def_tags[:1])}）"
+                elif atk_tags and atk >= dfn:
+                    reason = f"主动进攻（{'/'.join(atk_tags[:2])}）"
                 elif def_tags:
-                    reason = f"防守（防对手{'/'.join(def_tags[:2])}）"
+                    reason = f"稳健防守（防对手{'/'.join(def_tags[:2])}）"
                 else:
-                    reason = "稳健占势"
-            scored.append({"r": r, "c": c, "coord": coord_label(r, c), "score": total, "reason": reason})
+                    reason = "外势扩张"
+            scored.append({"r": r, "c": c, "coord": coord_label(r, c), "score": total, "atk": atk, "dfn": dfn, "reason": reason, "urgent": urgent})
 
         scored.sort(key=lambda x: x["score"], reverse=True)
-        return scored[: max(1, top_k)]
+        if scored and scored[0]["urgent"]:
+            urgent_only = [m for m in scored if m["urgent"]]
+            return urgent_only[: max(1, min(top_k, len(urgent_only)))]
+
+        picked: List[Dict[str, Any]] = []
+        seen_rc = set()
+
+        def _add(m: Dict[str, Any]) -> None:
+            key = (m["r"], m["c"])
+            if key not in seen_rc and len(picked) < max(1, top_k):
+                seen_rc.add(key)
+                picked.append(m)
+
+        for m in scored[:2]:
+            _add(m)
+        best_atk = max(scored[:12], key=lambda x: x["atk"], default=None)
+        if best_atk:
+            _add(best_atk)
+        best_dfn = max(scored[:12], key=lambda x: x["dfn"], default=None)
+        if best_dfn:
+            _add(best_dfn)
+        for m in scored:
+            _add(m)
+            if len(picked) >= max(1, top_k):
+                break
+        return picked
+
+    def pick_hybrid_move(self, player: str) -> Optional[Dict[str, Any]]:
+        cands = self.rank_candidate_moves(player, top_k=5, randomize=True)
+        if not cands:
+            return None
+        if cands[0].get("urgent") or len(cands) == 1:
+            return cands[0]
+        top_sc = max(1, cands[0]["score"])
+        near = [c for c in cands[:3] if c["score"] >= top_sc * 0.85]
+        return random.choices(near, weights=[max(1, c["score"]) for c in near], k=1)[0]
 
     def format_summary_for_llm(self) -> str:
         recent = self.moves[-8:]

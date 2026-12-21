@@ -203,7 +203,8 @@ class GameManager:
         prompt = (
             f"【你正在小客厅玩游戏，现在轮到你行动】\n"
             f"{game_summary}\n"
-            f"合法候选方案（编号 1~{max_idx}，已按战术强弱排序）：\n{candidates_text}\n\n"
+            f"以下 {max_idx} 个合法候选方案**已随机打乱编号（并不按强弱排序）**：\n{candidates_text}\n\n"
+            f"请完全按**你自己的性格、直觉与棋风/牌风**自主挑选最合你心意的编号（不要盲选 1 号，绝杀或必堵时果断出手）。\n"
             f"请严格按下面两行格式回复：\n"
             f"CHOICE: <填一个数字 1~{max_idx}>\n"
             f"SAY: <配合你这一步的简短台词，1句话即可>"
@@ -446,28 +447,32 @@ class GameManager:
 
         self.ai_thinking = agent_id
         await self._emit_game()
-        cands = self.gomoku.rank_candidate_moves(agent_id, top_k=5)
+        cands = self.gomoku.rank_candidate_moves(agent_id, top_k=5, randomize=True)
         if not cands:
             return
 
         chosen = cands[0]
         spoken = False
         if self.ai_mode == "llm_every_turn":
-            cand_lines = "\n".join(f"{i + 1}. 坐标 {c['coord']} — {c['reason']}" for i, c in enumerate(cands))
-            idx, say = await self._llm_pick_candidate(agent_id, self.gomoku.format_summary_for_llm(), cand_lines, len(cands))
+            display_cands = list(cands)
+            if not display_cands[0].get("urgent") and len(display_cands) > 1:
+                random.shuffle(display_cands)
+            cand_lines = "\n".join(f"{i + 1}. 坐标 {c['coord']} — {c['reason']}" for i, c in enumerate(display_cands))
+            idx, say = await self._llm_pick_candidate(agent_id, self.gomoku.format_summary_for_llm(), cand_lines, len(display_cands))
             if self._is_muted and self._is_muted(agent_id):
                 self.paused = True
                 self.ai_thinking = None
                 self.last_banner = f"🛡️ {self.name_of(agent_id)} 已自动休眠保护，棋局停在第 {len(self.gomoku.moves)} 手保留残局"
                 await self._emit_game()
                 return
-            chosen = cands[idx - 1]
+            chosen = display_cands[idx - 1]
             if say:
                 msg = memory_store.append_message(agent_id, self.name_of(agent_id), say, meta={"game": "gomoku"})
                 await self._emit("message", msg)
                 spoken = True
         else:
             await asyncio.sleep(0.85)
+            chosen = self.gomoku.pick_hybrid_move(agent_id) or cands[0]
 
         if self.paused or self.gomoku.status != "playing" or self.gomoku.current_player != agent_id:
             return
@@ -503,15 +508,18 @@ class GameManager:
         chosen = opts[0]
         spoken = False
         if self.ai_mode == "llm_every_turn":
-            cand_lines = "\n".join(f"{i + 1}. {o['label']} ({o['cardsText']}) — {o['reason']}" for i, o in enumerate(opts))
-            idx, say = await self._llm_pick_candidate(agent_id, self.doudizhu.format_summary_for_llm(viewer=agent_id), cand_lines, len(opts))
+            display_opts = list(opts)
+            if display_opts[0].get("score", 0) < 9000 and len(display_opts) > 1:
+                random.shuffle(display_opts)
+            cand_lines = "\n".join(f"{i + 1}. {o['label']} ({o['cardsText']}) — {o['reason']}" for i, o in enumerate(display_opts))
+            idx, say = await self._llm_pick_candidate(agent_id, self.doudizhu.format_summary_for_llm(viewer=agent_id), cand_lines, len(display_opts))
             if self._is_muted and self._is_muted(agent_id):
                 self.paused = True
                 self.ai_thinking = None
                 self.last_banner = f"🛡️ {self.name_of(agent_id)} 已自动休眠保护，牌局已暂停"
                 await self._emit_game()
                 return
-            chosen = opts[idx - 1]
+            chosen = display_opts[idx - 1]
             if say:
                 msg = memory_store.append_message(agent_id, self.name_of(agent_id), say, meta={"game": "doudizhu"})
                 await self._emit("message", msg)
